@@ -1,0 +1,35 @@
+{
+  "hypothesis": "Increase only content dense weight L2 from 0.0001 to 0.001 while retaining all 32 hidden units, to test smooth capacity regularization without removing useful representations.",
+  "seed": 17,
+  "features": {
+    "analyzer": "char_wb",
+    "ngram_min": 1,
+    "ngram_max": 3,
+    "min_df": 5,
+    "max_features": 100000,
+    "svd": 64,
+    "surface": true,
+    "relations": false,
+    "prompt_relations": true
+  },
+  "model": {
+    "hidden": 32,
+    "epochs": 36,
+    "batch_size": 512,
+    "lr": 0.003,
+    "l2": 0.0001,
+    "dropout": 0.0,
+    "loss": "mse",
+    "huber_delta": 1.0,
+    "patience": 5,
+    "sparse_skip": true,
+    "independent_hidden": true,
+    "ordinal_weight": 0.2,
+    "ordinal_temperature": 1.0,
+    "expression_context_gate": true,
+    "gate_l2": 0.01,
+    "gate_input_start": 64,
+    "content_dense_l2": 0.001
+  },
+  "calibration": true
+}

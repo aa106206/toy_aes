@@ -1,0 +1,29 @@
+{
+  "hypothesis": "Untie the shared 32-unit dense hidden layer into two independently trained 32-unit trait branches, cloned at initialization, to reduce task interference while preserving features, MSE, epoch selection and calibration.",
+  "seed": 17,
+  "features": {
+    "analyzer": "char_wb",
+    "ngram_min": 1,
+    "ngram_max": 3,
+    "min_df": 5,
+    "max_features": 100000,
+    "svd": 64,
+    "surface": true,
+    "relations": false,
+    "prompt_relations": true
+  },
+  "model": {
+    "hidden": 32,
+    "epochs": 36,
+    "batch_size": 512,
+    "lr": 0.003,
+    "l2": 0.0001,
+    "dropout": 0.0,
+    "loss": "mse",
+    "huber_delta": 1.0,
+    "patience": 5,
+    "sparse_skip": true,
+    "independent_hidden": true
+  },
+  "calibration": true
+}

@@ -1,6 +1,22 @@
+# Keep licensed material and all local predictions out of version control.
 data/
-runs/
-__pycache__/
-.env
 down/
+runs/
+25.*/
+Training/
+Validation/
+*.zip
+*.jsonl
+*.pkl
+*.npy
+*.npz
+*.csv
+!results/*.csv
+.venv/
+__pycache__/
+*.py[cod]
 .DS_Store
+.env
+*.pdf
+*.hwp
+*.hwpx

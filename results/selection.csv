@@ -1,0 +1,6 @@
+iteration,mean_qwk,expression_2_qwk,content_2_qwk,hypothesis
+0,0.4133403142858597,0.506535994122132,0.32014463444958746,Initial sparse character features plus a train-only SVD neural branch provide a reproducible NumPy baseline.
+1,0.4879847948664823,0.5709623539948371,0.4050072357381275,"Enable the existing bounded affine validation calibration to counter prediction shrinkage and improve rounded per-rater QWK without changing feature fitting, network training or epoch selection."
+2,0.49286021471456476,0.573181952627009,0.4125384768021205,"Add four prompt-relative coverage and length-normalized lexical novelty inputs to the dense neural branch to reduce keyword-conditioned content residual bias; keep the character model, training and bounded calibration procedure fixed."
+3,0.49637897667509656,0.5871243125926807,0.40563364075751246,"Extend only the training ceiling from 18 to 36 epochs because retained raw validation QWK and MSE are best at the final epoch; preserve patience 5, seed 17, features, MSE, architecture and bounded calibration to test incomplete optimization."
+4,0.5039336373806651,0.5873722087070246,0.42049506605430553,"Untie the shared 32-unit dense hidden layer into two independently trained 32-unit trait branches, cloned at initialization, to reduce task interference while preserving features, MSE, epoch selection and calibration."

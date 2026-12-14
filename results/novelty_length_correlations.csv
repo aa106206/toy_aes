@@ -1,0 +1,9 @@
+feature,trait,raw_val_correlation,train_length_adjusted_val_correlation
+keyword_coverage,expression_2,0.0857168174378811,0.11342809638264993
+keyword_coverage,content_2,0.31641140990366734,0.2890731561528335
+prompt_word_coverage,expression_2,0.015735814663194018,0.03294183352885489
+prompt_word_coverage,content_2,0.14474975157732498,0.12217324287249497
+novel_unique_per_word,expression_2,0.00856123847698881,-0.01608876542542597
+novel_unique_per_word,content_2,-0.08447243341244612,-0.04781419410340993
+novel_unique_per_sqrt_word,expression_2,-0.09984149268563476,-0.022293706799614867
+novel_unique_per_sqrt_word,content_2,0.10425576668465286,-0.05702420150626608
