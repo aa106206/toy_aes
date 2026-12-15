@@ -1,0 +1,13 @@
+scope,split,seed,model,train,validation,evaluation,prompts,members,trained_selected,calibration,ablated_calibration
+val,0,17,initial,25570,2841,2841,54,1,char_wb=36/33,"[[1.4, -0.2], [1.6, -0.1]]",null
+val,0,17,retained,25570,2841,2841,54,3,char_wb=27/22 char=36/35 compact=36/35,"[[1.4, -0.2], [1.6, 0.0]]","[[1.4, -0.2], [1.6, -0.2]]"
+val,0,29,initial,25570,2841,2841,54,1,char_wb=32/27,"[[1.4, -0.2], [1.6, 0.1]]",null
+val,0,29,retained,25570,2841,2841,54,3,char_wb=34/29 char=25/20 compact=28/23,"[[1.4, -0.2], [1.6, 0.1]]","[[1.4, -0.2], [1.6, 0.1]]"
+val,0,43,initial,25570,2841,2841,54,1,char_wb=29/24,"[[1.4, -0.2], [1.6, 0.0]]",null
+val,0,43,retained,25570,2841,2841,54,3,char_wb=18/13 char=29/24 compact=29/24,"[[1.4, -0.2], [1.6, -0.2]]","[[1.4, -0.2], [1.6, 0.0]]"
+outer,20261215,17,initial,18634,2071,4865,11,1,char_wb=36/31,"[[1.6, -0.2], [1.6, 0.0]]",null
+outer,20261215,17,retained,18634,2071,4865,11,3,char_wb=25/20 char=19/14 compact=32/27,"[[1.4, -0.2], [1.6, 0.0]]",null
+outer,20261216,17,initial,18828,2093,4649,11,1,char_wb=33/28,"[[1.6, -0.2], [1.6, -0.2]]",null
+outer,20261216,17,retained,18828,2093,4649,11,3,char_wb=25/20 char=36/34 compact=26/21,"[[1.4, -0.2], [1.6, -0.1]]",null
+outer,20261217,17,initial,18026,2003,5541,11,1,char_wb=25/20,"[[1.4, -0.2], [1.6, 0.0]]",null
+outer,20261217,17,retained,18026,2003,5541,11,3,char_wb=26/21 char=26/21 compact=22/17,"[[1.4, -0.2], [1.6, 0.0]]",null
