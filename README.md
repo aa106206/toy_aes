@@ -1,8 +1,26 @@
 # Toy AES · 한국어 서술형 글의 어법과 구체성 예측
 
 [과제 명세](https://github.com/aa106206/toy_aes/blob/151d2e774e7bb052dd3eadbba5aca1efed3e93b7/README.md)와 [공식 코드](https://github.com/ssuai/toy_aes)를 바탕으로 두 특성의 1~5점 점수를 예측한다.
-어절 경계 안의 문자 TF-IDF 선형 경로와 SVD·표면·지시문 관계 특징을 입력으로 받는 특성별 ReLU 신경망을 더한다.
+어법은 짧은 표기에도 영향을 받지만 설명의 구체성은 질문과 답변의 관계에 따라 달라질 수 있다.
+그래서 문자 묶음의 점수를 유지하면서, 글 전체의 특징을 읽는 신경망을 어법과 구체성에 하나씩 뒀다.
 신경망의 순전파, 손실, 역전파, Adam은 NumPy로 구현했다. scikit-learn은 벡터화·차원 축소·표준화·분할·기준선 및 평가에 사용했다.
+
+**공식 시험 QWK는 어법 0.5690, 구체성 0.4213이다.** 두 특성 모두 문자 Ridge보다 QWK와 MSE가 높았다.
+공식 시험에는 [시드 17의 확정 모델](configs/current.json)만 기준선 3개와 함께 평가했다. 후속 실험 수치는 검증 전용이다.
+
+### 보고서의 근거를 찾는 방법
+
+| 보고서 | 공개한 결과 | 재현 명령 또는 출력 |
+|---|---|---|
+| 2쪽 모델 구조와 보정 | [특징](src/features.py) · [신경망](src/neural.py) · [학습](src/train.py) | `python scripts/reproduce.py train` → `runs/reproduction/manifest.json` |
+| 표 3·4와 그림 1 | [공식 시험 24행](results/test_metrics.csv) | 모델 확정 후 아래의 시험 명령 → `test_complete.json` |
+| 표 5와 은닉층 비교 | [검증 대조군](results/validation_and_group.csv) · [시드별 변동](results/seed_stability.csv) | `python scripts/validation.py controls` → `validation` |
+| 표 6과 글 길이 분석 | [점수 집단](results/specificity_groups_val.csv) · [길이 보정 전후 상관](results/novelty_length_correlations.csv) | 같은 명령 → `description.groups`, `description.length_correlations` |
+| 표 7과 모델 간 QWK 차이 | [채점자 점수 차이](results/rater_disagreement_val.csv) · [짝지은 비교](results/paired_bootstrap_val.csv) | 같은 명령 → `description.rater_gap`, `prompt_bootstrap` |
+| 표 8과 후속 분석 | [후속 결과](results/supplement_aggregate.csv) · [차이의 신뢰구간](results/supplement_bootstrap.csv) | `python scripts/validation.py followup` → `validation`, `group`, `prompt_bootstrap` |
+
+각 CSV는 당시의 집계 기록이다. 재현 명령은 보고서에 인용한 값들을 JSON으로 기록한다.
+검증용 명령은 시험 명령과 독립적이다. 데이터가 없어도 패키지 설치 후 단위 테스트와 공개 집계표 검산을 할 수 있다.
 
 ## 공식 모델 재현
 
@@ -24,7 +42,8 @@ python -m unittest discover -s tests -v
 python scripts/reproduce.py train
 ```
 
-첫 단계는 두 모델의 기울기와 특징 누수 등을 검사한다. train 명령은 train에서만 어휘·IDF·SVD·스케일러와 모델을 학습한다.
+단위 테스트는 두 모델의 기울기, 입력에서 ID·정답 배제, 검증 자료 변환 전후의 전처리 기준, 고정 파일 변경 감지, 공식 집계표의 일관성을 검사한다.
+train 명령은 train에서만 어휘·IDF·SVD·스케일러와 모델을 학습한다.
 신경망 seed는 17이다. val에서 보정 전 평균 QWK로 epoch를 선택하고, 특성별 25쌍의 선형 보정 후보를 비교한다.
 동일 환경에서는 28번째 epoch가 선택되며 보정한 검증 QWK는 어법 0.587372, 구체성 0.420495다.
 실행 환경 및 반올림 경계에서 미세한 차이가 생길 수 있다. runs/reproduction/에 검증 예측, val_metrics.json, 네 모델과 파일 해시를 담은 manifest.json이 생긴다.
@@ -35,7 +54,7 @@ python scripts/reproduce.py train
 python scripts/reproduce.py test
 ```
 
-test 단계는 저장된 해시를 확인한 뒤 가중치를 불러온다. 정답과 채점자 열을 제거한 입력으로 예측하고 기준선 3개와 함께
+test 단계는 저장된 해시를 확인한 뒤 가중치를 불러온다. 글·지시문·핵심어만 모델에 넣고, ID와 예측의 정렬을 확인한 뒤 기준선 3개와 함께
 원본 evaluate.py의 --ci 1000 --json 옵션으로 평가한다. runs/reproduction/final_test.csv 열은 id,expression_2,content_2 순서다.
 전체 결과는 같은 폴더의 test_complete.json에 저장된다. 기존 학습 결과는 덮어쓰지 않으며 평가가 완료되면 다시 열지 않는다.
 train/val 기준선만 확인할 때는 python scripts/baseline_val.py를 사용한다. 원본 baseline.py를 직접 실행하면 test도 평가한다.
@@ -64,6 +83,14 @@ python scripts/validation.py followup
 - controls는 공식 모델의 독립·공유 은닉층, 신규 어절 특징 제거를 seed 17·29·43으로 비교한다. 관계 특징 제거, Huber, 자모, 문자 직접 경로 제거, 지시문별 재표집, 학습 자료 안의 지시문 분리 실험도 포함한다.
 - supplement는 공식 평가 이후 별도로 실시한 50회 탐색에서 채택한 46번째 설정을 검증한다. 신경망은 supplement/, 설정은 configs/supplement.json에 있다. 검증 QWK는 어법 0.633778, 구체성 0.422514다. 이 모델로 공식 test를 평가하지 않았다.
 - followup은 후속 모델의 초기화 3개, 게이트 제거, 지시문 분리와 재표집을 재현한다. controls와 followup의 지시문 분할은 달라 두 실험 사이의 점수를 직접 비교하지 않는다.
+
+**표 6에서 글 길이를 고려한 방법**은 특징과 점수 각각에 대해 학습 자료에서 `1, log(1+어절 수), log(1+어절 수)²`로 최소제곱 회귀를 하는 것이다.
+검증 자료에서 각 관측값과 회귀 예측값의 차이를 구한 뒤 그 차이끼리 피어슨 상관을 계산했다. 이 계산은 분석용이며 모델의 입력이나 점수 보정에 사용하지 않았다.
+
+**신뢰구간**은 비교 대상에 따라 구분했다. 공식 시험 결과는 원본 평가기로 글을 1,000회 복원 추출한 각 모델의 QWK 구간이다.
+검증 자료에서 두 모델을 비교할 때는 지시문 54개를 복원 추출하고 같은 글에서 두 모델의 QWK 차이를 구했다.
+controls는 시드 2026으로 1,000회, followup은 시드 20261211로 2,000회 반복했다. `prompt_bootstrap`은 차이의 2.5·97.5 백분위수다.
+공식 모델을 고른 후의 대조 실험과 후속 50회 탐색은 시험 모델을 교체하는 데 쓰지 않았다.
 
 각 명령은 runs/ 아래에 명령 이름과 같은 JSON을 쓴다. [선택 과정](results/selection.csv), [검증 대조군](results/validation_and_group.csv),
 [후속 50회 탐색 이력](results/search_50.csv), [후속 확인 결과](results/supplement_aggregate.csv)는 집계 기록이다. 주어진 명령은 확정한 모델과 대조 실험을 재현하며, 과거의 자동 탐색을 재실행하지 않는다.

@@ -17,6 +17,7 @@ import pandas as pd
 from sklearn.model_selection import GroupShuffleSplit, train_test_split
 from threadpoolctl import threadpool_limits
 from evaluate import TRAITS, score, to_int
+from scripts.reproduce import fit_tfidf
 from src.features import prompt_relation_features
 from src.finalization import fit_control, remove_overlap, fast_qwk
 from src.train import predict, prediction_frame
@@ -69,15 +70,42 @@ def bootstrap(val, a, b, seed, n):
     return dict(zip([*TRAITS, 'mean'], np.percentile(diff, [2.5, 97.5], axis=0).T.tolist()))
 
 
+def length_correlations(train, val, val_features):
+    """Descriptive correlations only. Estimate both length trends on train."""
+    def basis(frame):
+        x = np.log1p(frame.text.str.split().str.len().to_numpy())
+        return np.column_stack([np.ones(len(x)), x, x ** 2])
+
+    train_features = [prompt_relation_features(r) for r in train.to_dict('records')]
+    # Regress each of the four features and both gold scores on log length.
+    targets = np.column_stack([train_features, train[TRAITS].to_numpy()])
+    coefficients = np.linalg.lstsq(basis(train), targets, rcond=None)[0]
+    raw = np.column_stack([val_features, val[TRAITS].to_numpy()])
+    residuals = raw - basis(val) @ coefficients
+    names = ['keyword_coverage', 'prompt_word_coverage',
+             'novel_unique_per_word', 'novel_unique_per_sqrt_word']
+    return [
+        dict(feature=name, trait=trait,
+             raw_val_correlation=float(np.corrcoef(raw[:, i], raw[:, j])[0, 1]),
+             train_length_adjusted_val_correlation=float(
+                 np.corrcoef(residuals[:, i], residuals[:, j])[0, 1]))
+        for i, name in enumerate(names)
+        for j, trait in enumerate(TRAITS, start=len(names))
+    ]
+
+
 def describe(train, val, predictions):
     output = {'train_trait_correlation': float(train[TRAITS].corr().iloc[0, 1]),
               'rater_agreement': {}, 'groups': {}, 'rater_gap': {}}
     features = np.array([prompt_relation_features(r) for r in val.to_dict('records')])
+    output['length_correlations'] = length_correlations(train, val, features)
     words = val.text.str.split().str.len().to_numpy()
     for group, mask in [('2', val.content_2 == 2), ('4+', val.content_2 >= 4)]:
         output['groups'][group] = dict(n=int(mask.sum()), words=float(words[mask].mean()),
                                       coverage=float(features[mask, 0].mean()),
-                                      novelty=float(features[mask, 2].mean()))
+                                      prompt_coverage=float(features[mask, 1].mean()),
+                                      novelty=float(features[mask, 2].mean()),
+                                      novelty_sqrt=float(features[mask, 3].mean()))
     for t in TRAITS:
         pairs = np.array(train[t + '_raters'].tolist())
         output['rater_agreement'][t] = float(np.mean(pairs[:, 0] == pairs[:, 1]))
@@ -86,7 +114,10 @@ def describe(train, val, predictions):
         output['rater_gap'][t] = {}
         for g in range(3):
             idx = gap == g
-            output['rater_gap'][t][str(g)] = score(val[idx], prediction_frame(val[idx], predictions[idx]))[t]
+            metrics = score(val[idx], prediction_frame(val[idx], predictions[idx]))[t]
+            bias = np.clip(predictions[idx, TRAITS.index(t)], 1, 5) - val.loc[idx, t].to_numpy()
+            output['rater_gap'][t][str(g)] = dict(metrics, n=int(idx.sum()),
+                                                  bias_prediction_minus_mean=float(bias.mean()))
     return output
 
 
@@ -95,7 +126,8 @@ def main():
     parser.add_argument('study', choices=['supplement', 'controls', 'followup'])
     mode = parser.parse_args().study
     train, val = [pd.read_json(f'data/{s}.jsonl', lines=True) for s in ('train', 'val')]
-    assert not set(train.text).intersection(val.text)
+    if set(train.text).intersection(val.text):
+        raise ValueError('A training text also appears in validation.')
     results = {'validation': [], 'group': [], 'prompt_bootstrap': {}}
     predictions = {}
 
@@ -114,7 +146,11 @@ def main():
         for name in ('no_relations', 'huber', 'jamo', 'no_sparse'):
             run(name)
         results['description'] = describe(train, val, predictions['full'])
-        for name in ('shared', 'no_novelty'):
+        ridge = fit_tfidf(train)
+        X = ridge['vec'].transform(val.text)
+        predictions['tfidf'] = np.column_stack([ridge['models'][t].predict(X) for t in TRAITS])
+        results['tfidf'] = score(val, prediction_frame(val, predictions['tfidf']))
+        for name in ('tfidf', 'shared', 'no_novelty', 'no_relations', 'no_sparse', 'jamo', 'huber'):
             results['prompt_bootstrap']['full_minus_' + name] = bootstrap(
                 val, predictions['full'], predictions[name], 2026, 1000)
         tr, te = next(GroupShuffleSplit(n_splits=1, test_size=.2, random_state=2026)
@@ -144,7 +180,8 @@ def main():
     if mode != 'supplement':
         selection, _ = remove_overlap(selection, outer)
         inner, _ = remove_overlap(inner, pd.concat([selection, outer]))
-        assert not set(inner.prompt_id).intersection(outer.prompt_id)
+        if set(outer.prompt_id).intersection(set(inner.prompt_id) | set(selection.prompt_id)):
+            raise ValueError('Held-out prompts appear in training or selection.')
         results['split_sizes'] = [len(inner), len(selection), len(outer)]
         for name in variants:
             results['group'].append(measure(inner, selection, outer, name)[0])
